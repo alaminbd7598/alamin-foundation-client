@@ -1,8 +1,10 @@
 node_modules/
-dist/
+.next/
+next-env.d.ts
+*.tsbuildinfo
 .env
-.env.local
+.env.*
+!.env.example
+.vercel
 .DS_Store
 *.log
-.data/
-.aistudio/
