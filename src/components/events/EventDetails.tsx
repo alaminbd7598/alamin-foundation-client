@@ -1,96 +1,81 @@
-import React, { useEffect, useState } from 'react';
+'use client';
+
 import {
   ArrowLeft,
   Calendar,
-  MapPin,
-  Users,
   CheckCircle2,
+  MapPin,
   Share2,
-  UserCheck,
-  Sparkles,
   ShieldCheck,
+  Sparkles,
+  UserCheck,
+  Users,
 } from 'lucide-react';
-import { SocialEvent } from '../types/event';
-import { apiFetchEventById, apiJoinEvent, apiLeaveEvent } from '../services/api';
-import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
-import { formatEventDate } from '../components/EventCard';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
+import { Avatar, Photo } from '@/components/ui/Photo';
+import { useToast } from '@/context/ToastContext';
+import { useAuth } from '@/hooks/useAuth';
+import { api } from '@/lib/api';
+import { formatEventDate } from '@/lib/dates';
+import type { EventDetailsData } from '@/types/event';
 
-interface EventDetailsPageProps {
-  eventId: string;
-  navigate: (to: string) => void;
-}
-
-export function EventDetailsPage({ eventId, navigate }: EventDetailsPageProps) {
-  const [event, setEvent] = useState<SocialEvent | null>(null);
-  const [loading, setLoading] = useState(true);
+export function EventDetails({ eventId }: { eventId: string }) {
+  const [data, setData] = useState<EventDetailsData | null>(null);
+  const [missing, setMissing] = useState(false);
   const [joining, setJoining] = useState(false);
-  const { user, token } = useAuth();
+  const [openedAt] = useState(() => new Date());
+  const { user, loading: authLoading } = useAuth();
   const { showToast } = useToast();
+  const router = useRouter();
+  const loggedIn = Boolean(user);
+
+  const load = useCallback(() => api.event(eventId, loggedIn).then(setData), [eventId, loggedIn]);
 
   useEffect(() => {
-    let mounted = true;
-    async function loadEvent() {
-      setLoading(true);
-      try {
-        const data = await apiFetchEventById(eventId);
-        if (mounted) setEvent(data);
-      } catch {
-        if (mounted) {
-          showToast('Event not found.', 'error');
-        }
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }
-    loadEvent();
-    return () => {
-      mounted = false;
-    };
-  }, [eventId, showToast]);
-
-  const hasJoined = Boolean(
-    user &&
-      event?.participants?.some(
-        (p) => (p.email || p.userEmail).toLowerCase() === user.email.toLowerCase()
-      )
-  );
+    if (!authLoading) load().catch(() => setMissing(true));
+  }, [authLoading, load]);
 
   const handleToggleJoin = async () => {
-    if (!user || !token) {
-      showToast('Please log in to join this community initiative.', 'info');
-      navigate(`/login?redirect=/events/${eventId}`);
+    if (!user) {
+      showToast('Please log in to join this event.', 'info');
+      router.push(`/login?redirect=/events/${eventId}`);
       return;
     }
-
     setJoining(true);
     try {
-      if (hasJoined) {
-        const updated = await apiLeaveEvent(token, eventId);
-        setEvent(updated);
+      if (data?.hasJoined) {
+        await api.leaveEvent(eventId);
         showToast('You have left this event.', 'info');
       } else {
-        const updated = await apiJoinEvent(token, eventId);
-        setEvent(updated);
-        showToast(`Successfully joined "${updated.title}"!`, 'success');
+        await api.joinEvent(eventId);
+        showToast(`Successfully joined "${data?.event.title}"!`, 'success');
       }
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not update participation.', 'error');
+      await load();
+    } catch (error) {
+      showToast((error as Error).message, 'error');
     } finally {
       setJoining(false);
     }
   };
 
   const handleShare = async () => {
+    const link = { title: data?.event.title, url: window.location.href };
     try {
-      await navigator.clipboard.writeText(window.location.href);
-      showToast('Event link copied to clipboard!', 'info');
-    } catch {
-      showToast('Ready to share this event link.', 'info');
+      if (navigator.share) {
+        await navigator.share(link);
+      } else {
+        await navigator.clipboard.writeText(link.url);
+        showToast('Event link copied!', 'success');
+      }
+    } catch (error) {
+      // Closing the phone's share menu is not an error.
+      if ((error as Error).name !== 'AbortError') showToast('Could not share the link.', 'error');
     }
   };
 
-  if (loading) {
+  if (!data && !missing) {
     return (
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 animate-pulse space-y-6">
         <div className="h-6 bg-purple-200 dark:bg-purple-900/50 rounded w-48" />
@@ -99,7 +84,7 @@ export function EventDetailsPage({ eventId, navigate }: EventDetailsPageProps) {
     );
   }
 
-  if (!event) {
+  if (!data) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-20 text-center">
         <h1 className="font-serif-display text-3xl font-bold text-slate-900 dark:text-white">
@@ -108,37 +93,36 @@ export function EventDetailsPage({ eventId, navigate }: EventDetailsPageProps) {
         <p className="mt-2 text-slate-600 dark:text-purple-200/75">
           The requested community event may have been removed or rescheduled.
         </p>
-        <button
-          type="button"
-          onClick={() => navigate('/upcoming-events')}
-          className="mt-6 px-6 py-2.5 rounded-full btn-luxury-primary text-white text-xs font-bold uppercase tracking-wider cursor-pointer"
+        <Link
+          href="/upcoming-events"
+          className="inline-block mt-6 px-6 py-2.5 rounded-full btn-luxury-primary text-white text-xs font-bold uppercase tracking-wider"
         >
           Back to Upcoming Events
-        </button>
+        </Link>
       </div>
     );
   }
 
-  const organizerInitial = (event.creatorName || 'A').charAt(0).toUpperCase();
+  const { event, hasJoined, isOwner } = data;
+  const isPast = new Date(event.eventDate) <= openedAt;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 max-md:pb-24">
       {/* Top Back Link */}
-      <button
-        type="button"
-        onClick={() => navigate('/upcoming-events')}
+      <Link
+        href="/upcoming-events"
         className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-purple-700 dark:text-purple-200 hover:text-fuchsia-600 dark:hover:text-amber-300 mb-6 cursor-pointer transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Upcoming Events
-      </button>
+      </Link>
 
       {/* Main Royal Framed Event Showcase */}
       <div className="rounded-3xl bg-white dark:bg-[#16082E]/95 border border-purple-200 dark:border-purple-500/35 overflow-hidden shadow-2xl">
         {/* Hero Image Banner */}
         <div className="relative h-72 sm:h-96 bg-purple-950 overflow-hidden">
-          <img
-            src={event.thumbnail}
+          <Photo
+            src={event.thumbnailUrl}
             alt={event.title}
             className="w-full h-full object-cover"
           />
@@ -147,7 +131,7 @@ export function EventDetailsPage({ eventId, navigate }: EventDetailsPageProps) {
           <div className="absolute bottom-6 left-6 right-6 text-white">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-fuchsia-600/90 text-white border border-amber-300/40 shadow-sm mb-3">
               <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              {event.category}
+              {event.eventType}
             </span>
             <h1 className="font-serif-display text-2xl sm:text-4xl font-extrabold leading-tight tracking-tight text-white">
               {event.title}
@@ -173,15 +157,16 @@ export function EventDetailsPage({ eventId, navigate }: EventDetailsPageProps) {
             </div>
             <div>
               <p className="font-serif-display text-base font-extrabold text-slate-900 dark:text-white">
-                {event.participantCount} Volunteers Joined
+                {event.participantCount} {event.participantCount === 1 ? 'Volunteer' : 'Volunteers'}{' '}
+                Joined
               </p>
               <p className="text-xs text-slate-500 dark:text-purple-300/75">
-                Open for verified community registration
+                {isPast ? 'This event has taken place' : 'Open for community registration'}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+          <div className="flex items-center gap-3 w-full sm:w-auto justify-end max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-md:z-30 max-md:px-4 max-md:py-3 max-md:bg-white/95 max-md:dark:bg-[#130626]/95 max-md:border-t max-md:border-purple-200 max-md:dark:border-purple-500/25">
             <button
               type="button"
               onClick={handleShare}
@@ -194,8 +179,8 @@ export function EventDetailsPage({ eventId, navigate }: EventDetailsPageProps) {
             <button
               type="button"
               onClick={handleToggleJoin}
-              disabled={joining}
-              className={`px-7 py-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
+              disabled={joining || (isPast && !hasJoined)}
+              className={`flex-1 sm:flex-none justify-center px-7 py-3.5 sm:py-3 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer disabled:opacity-60 ${
                 hasJoined
                   ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-md'
                   : 'btn-luxury-primary text-white'
@@ -203,11 +188,7 @@ export function EventDetailsPage({ eventId, navigate }: EventDetailsPageProps) {
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>
-                {joining
-                  ? 'Processing...'
-                  : hasJoined
-                  ? 'Joined (Click to Leave)'
-                  : 'Join Event'}
+                {joining ? 'Processing...' : hasJoined ? 'Joined (Click to Leave)' : 'Join Event'}
               </span>
             </button>
           </div>
@@ -233,9 +214,17 @@ export function EventDetailsPage({ eventId, navigate }: EventDetailsPageProps) {
                 Volunteer Field Protocol
               </h3>
               <ul className="space-y-2 text-xs sm:text-sm text-slate-600 dark:text-purple-200/80">
-                <li>• Arrive 15 minutes ahead at {event.location} for team briefing and badge check-in.</li>
-                <li>• Reusable water bottles, gloves, and safety gear are provided by Alamin Foundation.</li>
-                <li>• Coordinate directly with the lead organizer for relief kit distribution assignments.</li>
+                <li>
+                  • Arrive 15 minutes ahead at {event.location} for team briefing and badge
+                  check-in.
+                </li>
+                <li>
+                  • Reusable water bottles, gloves, and safety gear are arranged by the organizer.
+                </li>
+                <li>
+                  • Coordinate directly with the lead organizer for relief kit distribution
+                  assignments.
+                </li>
               </ul>
             </div>
           </div>
@@ -247,15 +236,17 @@ export function EventDetailsPage({ eventId, navigate }: EventDetailsPageProps) {
                 Initiative Organizer
               </p>
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-full btn-luxury-primary text-white font-bold flex items-center justify-center text-base shrink-0">
-                  {organizerInitial}
-                </div>
+                <Avatar
+                  src={event.creatorPhoto}
+                  name={event.creatorName}
+                  className="w-11 h-11 rounded-full shrink-0"
+                />
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
                     {event.creatorName}
                   </p>
-                  <p className="text-xs text-slate-500 dark:text-purple-300/75 truncate">
-                    {event.creatorEmail}
+                  <p className="text-xs text-slate-500 dark:text-purple-300/75">
+                    {isOwner ? 'You created this event' : 'Lead organizer'}
                   </p>
                 </div>
               </div>
@@ -272,19 +263,15 @@ export function EventDetailsPage({ eventId, navigate }: EventDetailsPageProps) {
                 </p>
               ) : (
                 <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
-                  {event.participants.map((p, idx) => (
-                    <div key={`${p.email}-${idx}`} className="flex items-center gap-2.5">
-                      <img
-                        src={p.photoURL}
-                        alt={p.name}
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).src =
-                            'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80';
-                        }}
-                        className="w-7 h-7 rounded-full object-cover border border-purple-400/40"
+                  {event.participants.map((p) => (
+                    <div key={p._id} className="flex items-center gap-2.5">
+                      <Avatar
+                        src={p.userPhoto}
+                        name={p.userName}
+                        className="w-8 h-8 rounded-full border border-purple-400/40"
                       />
                       <span className="text-xs font-semibold text-slate-800 dark:text-purple-100 truncate">
-                        {p.name}
+                        {p.userName}
                       </span>
                     </div>
                   ))}
