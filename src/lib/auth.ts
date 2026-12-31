@@ -61,7 +61,10 @@ let auth: Promise<ReturnType<typeof createAuth>> | null = null;
 // Connects on first use. A failed attempt is forgotten, so the next request tries again.
 export function getAuth() {
   auth ??= (async () => {
-    const uri = process.env.MONGODB_URI;
+    // The password can stay out of the address: write <password> there and set MONGODB_PASSWORD.
+    const uri = process.env.MONGODB_URI?.replace('<password>', () =>
+      encodeURIComponent(process.env.MONGODB_PASSWORD ?? '')
+    );
     if (!uri) throw new Error('MONGODB_URI is not set.');
     const client = await new MongoClient(uri, {
       maxPoolSize: 10,
