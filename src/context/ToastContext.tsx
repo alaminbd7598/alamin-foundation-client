@@ -1,59 +1,53 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+'use client';
+
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
 
 export type ToastType = 'success' | 'error' | 'info';
 
 interface ToastItem {
-  id: string;
+  id: number;
   type: ToastType;
   title: string;
-  message?: string;
 }
 
-interface ToastContextValue {
-  showToast: (first: string, second?: ToastType | string, third?: string) => void;
-}
+type ShowToast = (title: string, type?: ToastType) => void;
 
-const ToastContext = createContext<ToastContextValue | undefined>(undefined);
+const ToastContext = createContext<ShowToast | undefined>(undefined);
 
-const VALID_TYPES: ToastType[] = ['success', 'error', 'info'];
+let lastId = 0;
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const container = useRef<HTMLDivElement>(null);
 
-  const showToast = useCallback((first: string, second?: ToastType | string, third?: string) => {
-    let type: ToastType = 'info';
-    let title = first;
-    let message: string | undefined;
-
-    if (VALID_TYPES.includes(first as ToastType)) {
-      type = first as ToastType;
-      title = second || '';
-      message = third;
-    } else if (second && VALID_TYPES.includes(second as ToastType)) {
-      type = second as ToastType;
-      title = first;
-      message = third;
-    }
-
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    setToasts((prev) => [...prev, { id, type, title, message }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4200);
+  const showToast = useCallback<ShowToast>((title, type = 'info') => {
+    const id = ++lastId;
+    setToasts((prev) => [...prev, { id, type, title }]);
+    setTimeout(() => setToasts((prev) => prev.filter((toast) => toast.id !== id)), 4200);
   }, []);
 
-  const dismissToast = useCallback((id: string) => {
+  // A popover opened last sits on top, so messages also show above an open modal.
+  useEffect(() => {
+    const element = container.current;
+    if (!element?.showPopover) return;
+    if (element.matches(':popover-open')) element.hidePopover();
+    if (toasts.length > 0) element.showPopover();
+  }, [toasts]);
+
+  const dismissToast = useCallback((id: number) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
   return (
-    <ToastContext.Provider value={{ showToast }}>
+    <ToastContext.Provider value={showToast}>
       {children}
 
       <div
+        ref={container}
+        popover="manual"
         aria-live="polite"
-        className="fixed bottom-5 right-5 z-50 flex flex-col gap-3 max-w-md w-full pointer-events-none px-4 sm:px-0"
+        className="fixed inset-auto top-20 right-0 sm:right-5 md:top-auto md:bottom-5 m-0 border-0 bg-transparent open:flex flex-col gap-3 sm:max-w-md w-full pointer-events-none px-4 sm:px-0"
       >
         {toasts.map((toast) => (
           <div
@@ -67,16 +61,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             {toast.type === 'error' && (
               <AlertCircle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
             )}
-            {toast.type === 'info' && (
-              <Info className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
-            )}
+            {toast.type === 'info' && <Info className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />}
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold leading-snug">{toast.title}</p>
-              {toast.message && (
-                <p className="text-xs text-slate-600 dark:text-purple-200/75 mt-1 leading-relaxed">
-                  {toast.message}
-                </p>
-              )}
             </div>
             <button
               type="button"
@@ -94,9 +81,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 }
 
 export function useToast() {
-  const ctx = useContext(ToastContext);
-  if (!ctx) {
-    throw new Error('useToast must be used within a ToastProvider');
-  }
-  return ctx;
+  const showToast = useContext(ToastContext);
+  if (!showToast) throw new Error('useToast must be used within a ToastProvider');
+  return { showToast };
 }

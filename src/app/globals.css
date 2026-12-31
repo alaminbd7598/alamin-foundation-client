@@ -1,4 +1,22 @@
 @import "tailwindcss";
+@plugin "daisyui" {
+  themes: light --default, dark;
+}
+@plugin "daisyui/theme" {
+  name: "light";
+  default: true;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-content: #0f172a;
+  --color-primary: #c026d3;
+}
+@plugin "daisyui/theme" {
+  name: "dark";
+  color-scheme: dark;
+  --color-base-100: #16082e;
+  --color-base-content: #f1f5f9;
+  --color-primary: #e879f9;
+}
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -169,4 +187,39 @@
   background-image: 
     linear-gradient(to right, rgba(192, 132, 252, 0.06) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(192, 132, 252, 0.06) 1px, transparent 1px);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Printing the volunteer pass leaves out the rest of the page. */
+@media print {
+  body:has(.print-pass) * {
+    visibility: hidden;
+  }
+
+  .print-pass,
+  .print-pass * {
+    visibility: visible !important;
+  }
+
+  .print-pass {
+    position: fixed;
+    inset: 0 0 auto 0;
+    print-color-adjust: exact;
+  }
 }
