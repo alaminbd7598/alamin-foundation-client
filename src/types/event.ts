@@ -1,13 +1,4 @@
-export type EventCategory =
-  | 'Donation'
-  | 'Cleanup'
-  | 'Plantation'
-  | 'Winter Relief'
-  | 'Food Drive'
-  | 'Health Camp'
-  | 'Education';
-
-export const EVENT_CATEGORIES: EventCategory[] = [
+export const EVENT_TYPES = [
   'Donation',
   'Cleanup',
   'Plantation',
@@ -15,62 +6,51 @@ export const EVENT_CATEGORIES: EventCategory[] = [
   'Food Drive',
   'Health Camp',
   'Education',
-];
+] as const;
+
+export type EventType = (typeof EVENT_TYPES)[number];
 
 export interface User {
-  id: string;
   name: string;
   email: string;
   photoURL: string;
-  provider?: 'credentials' | 'google' | 'github';
-  createdAt: string;
 }
 
-export interface EventParticipant {
-  userEmail: string;
-  userName: string;
-  userPhoto: string;
-  joinedAt: string;
-  email?: string;
-  name?: string;
-  photoURL?: string;
-}
-
-export interface SocialEvent {
-  _id: string;
-  id?: string;
+export interface EventInput {
   title: string;
   description: string;
-  eventType: EventCategory;
-  category?: EventCategory;
+  eventType: EventType;
   thumbnailUrl: string;
-  thumbnail?: string;
   location: string;
   eventDate: string; // ISO date string
-  creatorEmail: string;
+}
+
+export interface SocialEvent extends EventInput {
+  _id: string;
   creatorName: string;
   creatorPhoto: string;
-  participants: EventParticipant[];
-  participantCount?: number;
-  createdAt: string;
-  updatedAt: string;
+  participantCount: number;
 }
 
-export interface JoinedEventRecord {
+export interface Participant {
   _id: string;
-  eventId: string;
-  userEmail: string;
   userName: string;
   userPhoto: string;
-  joinedAt: string;
-  event: SocialEvent;
 }
 
-export interface EventFormInput {
-  title: string;
-  description: string;
-  eventType: EventCategory;
-  thumbnailUrl: string;
-  location: string;
-  eventDate: string;
+export interface EventDetailsData {
+  event: SocialEvent & { participants: Participant[] };
+  hasJoined: boolean;
+  isOwner: boolean;
+}
+
+export interface JoinedEvent extends SocialEvent {
+  joinedAt: string;
+}
+
+export interface Stats {
+  upcomingEvents: number;
+  volunteers: number;
+  areas: number;
+  organizers: number;
 }
