@@ -1,13 +1,10 @@
-import React from 'react';
 import { Calendar, MapPin, Users, ArrowRight, Sparkles } from 'lucide-react';
-import { SocialEvent } from '../types/event';
+import Link from 'next/link';
+import { Photo } from '@/components/ui/Photo';
+import { formatEventDate } from '@/lib/dates';
+import type { EventType, SocialEvent } from '@/types/event';
 
-interface EventCardProps {
-  event: SocialEvent;
-  navigate: (to: string) => void;
-}
-
-const CATEGORY_STYLES: Record<string, string> = {
+const CATEGORY_STYLES: Record<EventType, string> = {
   Donation: 'bg-fuchsia-950/85 text-fuchsia-300 border-fuchsia-400/40',
   Cleanup: 'bg-purple-950/85 text-purple-200 border-purple-400/40',
   Plantation: 'bg-emerald-950/85 text-emerald-300 border-emerald-400/40',
@@ -17,30 +14,14 @@ const CATEGORY_STYLES: Record<string, string> = {
   Education: 'bg-violet-950/85 text-violet-200 border-violet-400/40',
 };
 
-export function formatEventDate(isoDate: string): string {
-  const date = new Date(isoDate);
-  if (Number.isNaN(date.getTime())) return isoDate;
-  return date.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+interface EventCardProps {
+  event: SocialEvent;
+  joinedAt?: string;
+  // Buttons that replace the default "View Event" button.
+  children?: React.ReactNode;
 }
 
-export function EventCard({ event, navigate }: EventCardProps) {
-  const handleViewDetails = (e: React.MouseEvent) => {
-    e.preventDefault();
-    navigate(`/events/${event.id}`);
-  };
-
-  const eventId = event.id || event._id;
-  const eventCategory = event.category || event.eventType;
-  const eventThumbnail = event.thumbnail || event.thumbnailUrl;
-  const badgeStyle =
-    CATEGORY_STYLES[eventCategory] ||
-    'bg-purple-950/85 text-amber-300 border-purple-400/40';
-
+export function EventCard({ event, joinedAt, children }: EventCardProps) {
   return (
     <div className="perspective-container h-full">
       <article className="card-3d-tilt group h-full bg-white dark:bg-[#16082E]/90 rounded-2xl border border-purple-200/80 dark:border-purple-500/30 overflow-hidden flex flex-col justify-between shadow-md">
@@ -48,10 +29,10 @@ export function EventCard({ event, navigate }: EventCardProps) {
           {/* Top Metadata Ribbon */}
           <div className="px-4 py-2.5 bg-purple-50/80 dark:bg-[#1E0B3D]/90 border-b border-purple-100 dark:border-purple-500/20 flex items-center justify-between gap-2">
             <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border ${badgeStyle}`}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border ${CATEGORY_STYLES[event.eventType]}`}
             >
               <Sparkles className="w-3 h-3 text-amber-400" />
-              {event.category}
+              {event.eventType}
             </span>
             <span className="inline-flex items-center gap-1.5 text-xs font-mono-tabular font-semibold text-purple-800 dark:text-amber-300">
               <Calendar className="w-3.5 h-3.5 text-fuchsia-500 dark:text-fuchsia-400" />
@@ -61,14 +42,10 @@ export function EventCard({ event, navigate }: EventCardProps) {
 
           {/* Thumbnail Container */}
           <div className="relative h-52 overflow-hidden bg-purple-950">
-            <img
-              src={event.thumbnail}
+            <Photo
+              src={event.thumbnailUrl}
               alt={event.title}
               loading="lazy"
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).src =
-                  'https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1000&q=80';
-              }}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-[#120524] via-transparent to-transparent opacity-85" />
@@ -85,9 +62,7 @@ export function EventCard({ event, navigate }: EventCardProps) {
           {/* Card Content */}
           <div className="p-5 pb-3">
             <h3 className="font-serif-display text-lg font-bold text-slate-900 dark:text-white group-hover:text-fuchsia-600 dark:group-hover:text-amber-300 transition-colors line-clamp-1">
-              <a href={`/events/${event.id}`} onClick={handleViewDetails}>
-                {event.title}
-              </a>
+              <Link href={`/events/${event._id}`}>{event.title}</Link>
             </h3>
 
             <p className="mt-2 text-xs text-slate-600 dark:text-purple-200/75 line-clamp-2 leading-relaxed">
@@ -104,18 +79,21 @@ export function EventCard({ event, navigate }: EventCardProps) {
               <span className="truncate font-medium">{event.creatorName}</span>
             </span>
             <span className="font-mono-tabular font-bold text-purple-700 dark:text-amber-300">
-              {event.participantCount} joined
+              {joinedAt
+                ? `Joined ${formatEventDate(joinedAt).slice(5)}`
+                : `${event.participantCount} joined`}
             </span>
           </div>
 
-          <a
-            href={`/events/${event.id}`}
-            onClick={handleViewDetails}
-            className="w-full py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider text-white btn-luxury-primary flex items-center justify-center gap-2"
-          >
-            <span>View Event</span>
-            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-          </a>
+          {children ?? (
+            <Link
+              href={`/events/${event._id}`}
+              className="w-full py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider text-white btn-luxury-primary flex items-center justify-center gap-2"
+            >
+              <span>View Event</span>
+              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+            </Link>
+          )}
         </div>
       </article>
     </div>
