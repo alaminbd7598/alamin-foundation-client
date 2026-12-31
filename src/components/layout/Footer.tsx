@@ -1,29 +1,16 @@
-import React from 'react';
 import { HeartHandshake, MapPin, Calendar, PlusCircle } from 'lucide-react';
-
-interface FooterProps {
-  navigate: (to: string) => void;
-}
+import Link from 'next/link';
 
 const BRAND_SUBTITLE_CHARS = 'SOCIAL DEVELOPMENT PLATFORM'.split('');
 
-export function Footer({ navigate }: FooterProps) {
-  const handleNav = (e: React.MouseEvent, path: string) => {
-    e.preventDefault();
-    navigate(path);
-  };
-
+export function Footer() {
   return (
     <footer className="bg-[#120524] dark:bg-[#090214] text-purple-200/80 border-t border-purple-500/25 mt-20 relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-16 relative z-10">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 lg:gap-8">
           {/* Column 1: Clean Brand Logo & Social Icons */}
           <div className="space-y-4">
-            <a
-              href="/"
-              onClick={(e) => handleNav(e, '/')}
-              className="inline-flex items-center gap-3.5 focus:outline-none group"
-            >
+            <Link href="/" className="inline-flex items-center gap-3.5 focus:outline-none group">
               <div className="w-10 h-10 rounded-xl btn-luxury-primary flex items-center justify-center text-white shadow-md shrink-0">
                 <HeartHandshake className="w-5 h-5 text-white" />
               </div>
@@ -40,9 +27,10 @@ export function Footer({ navigate }: FooterProps) {
                   ))}
                 </span>
               </div>
-            </a>
+            </Link>
             <p className="text-sm text-purple-200/70 leading-relaxed">
-              A community-focused social development events platform empowering citizens across Mirpur and Dhaka to organize, join, and track impactful neighborhood initiatives.
+              A community-focused social development events platform empowering citizens across
+              Mirpur and Dhaka to organize, join, and track impactful neighborhood initiatives.
             </p>
             <p className="flex items-center gap-2 text-xs text-purple-200/90 font-medium">
               <MapPin className="w-3.5 h-3.5 text-fuchsia-400 shrink-0" />
@@ -93,42 +81,38 @@ export function Footer({ navigate }: FooterProps) {
             </h3>
             <ul className="space-y-3 text-sm">
               <li>
-                <a
+                <Link
                   href="/upcoming-events"
-                  onClick={(e) => handleNav(e, '/upcoming-events')}
                   className="inline-flex items-center gap-2 text-purple-200/80 hover:text-white transition-colors"
                 >
                   <Calendar className="w-3.5 h-3.5 text-fuchsia-400" />
                   Upcoming Events
-                </a>
+                </Link>
               </li>
               <li>
-                <a
+                <Link
                   href="/create-event"
-                  onClick={(e) => handleNav(e, '/create-event')}
                   className="inline-flex items-center gap-2 text-purple-200/80 hover:text-white transition-colors"
                 >
                   <PlusCircle className="w-3.5 h-3.5 text-fuchsia-400" />
                   Create an Event
-                </a>
+                </Link>
               </li>
               <li>
-                <a
+                <Link
                   href="/manage-events"
-                  onClick={(e) => handleNav(e, '/manage-events')}
                   className="text-purple-200/80 hover:text-white transition-colors"
                 >
                   Manage My Events
-                </a>
+                </Link>
               </li>
               <li>
-                <a
+                <Link
                   href="/joined-events"
-                  onClick={(e) => handleNav(e, '/joined-events')}
                   className="text-purple-200/80 hover:text-white transition-colors"
                 >
                   My Joined Events
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
@@ -140,49 +124,29 @@ export function Footer({ navigate }: FooterProps) {
             </h3>
             <ul className="space-y-2.5 text-sm text-purple-200/75">
               <li>
-                <a
-                  href="/upcoming-events"
-                  onClick={(e) => handleNav(e, '/upcoming-events')}
-                  className="hover:text-white transition-colors"
-                >
+                <Link href="/upcoming-events" className="hover:text-white transition-colors">
                   Winter Clothes &amp; Blanket Relief
-                </a>
+                </Link>
               </li>
               <li>
-                <a
-                  href="/upcoming-events"
-                  onClick={(e) => handleNav(e, '/upcoming-events')}
-                  className="hover:text-white transition-colors"
-                >
+                <Link href="/upcoming-events" className="hover:text-white transition-colors">
                   Waterbody &amp; Civic Clean-Up Drives
-                </a>
+                </Link>
               </li>
               <li>
-                <a
-                  href="/upcoming-events"
-                  onClick={(e) => handleNav(e, '/upcoming-events')}
-                  className="hover:text-white transition-colors"
-                >
+                <Link href="/upcoming-events" className="hover:text-white transition-colors">
                   Urban Tree Plantation Drives
-                </a>
+                </Link>
               </li>
               <li>
-                <a
-                  href="/upcoming-events"
-                  onClick={(e) => handleNav(e, '/upcoming-events')}
-                  className="hover:text-white transition-colors"
-                >
+                <Link href="/upcoming-events" className="hover:text-white transition-colors">
                   Community Meal &amp; Nutrition Drives
-                </a>
+                </Link>
               </li>
               <li>
-                <a
-                  href="/upcoming-events"
-                  onClick={(e) => handleNav(e, '/upcoming-events')}
-                  className="hover:text-white transition-colors"
-                >
+                <Link href="/upcoming-events" className="hover:text-white transition-colors">
                   Free Medical &amp; Eye Care Camps
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
@@ -193,7 +157,8 @@ export function Footer({ navigate }: FooterProps) {
               Community Spirit
             </h3>
             <p className="text-sm text-purple-200/75 leading-relaxed mb-4">
-              Every verified initiative builds stronger neighborhoods in Mirpur and across Dhaka. Mobilize volunteers, track real-time attendance, and create lasting impact.
+              Every verified initiative builds stronger neighborhoods in Mirpur and across Dhaka.
+              Mobilize volunteers, keep every joined event in one place, and create lasting impact.
             </p>
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-950/90 border border-purple-500/35 text-xs font-semibold text-purple-200">
               <span>100% Citizen &amp; Volunteer Powered</span>
@@ -202,8 +167,13 @@ export function Footer({ navigate }: FooterProps) {
         </div>
 
         <div className="mt-12 pt-8 border-t border-purple-500/20 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-purple-300/60">
-          <p>© {new Date().getFullYear()} Alamin Foundation — Social Development Events Platform. All rights reserved.</p>
-          <p className="text-purple-200/80 font-medium">Empowering Grassroots Action in Mirpur, Dhaka &amp; Across Bangladesh</p>
+          <p>
+            © {new Date().getFullYear()} Alamin Foundation — Social Development Events Platform. All
+            rights reserved.
+          </p>
+          <p className="text-purple-200/80 font-medium">
+            Empowering Grassroots Action in Mirpur, Dhaka &amp; Across Bangladesh
+          </p>
         </div>
       </div>
     </footer>
